@@ -235,7 +235,6 @@ const page = (title, body) => new Response('<!doctype html><html lang="zh"><head
 const CHAT = String.raw`
 <style>
 h1{font-size:clamp(34px,7vw,52px);line-height:1.18;letter-spacing:-.02em;text-align:center;margin:12vh 0 40px;text-wrap:balance}
-h1.long{font-size:20px;line-height:1.8;letter-spacing:0;text-align:left;margin:6vh 0 24px;text-wrap:wrap}
 .me{width:fit-content;max-width:85%;margin:28px 0 18px auto;padding:10px 18px;border-radius:22px;background:var(--blue);color:#fff;animation:up .5s cubic-bezier(.2,1.3,.4,1)}
 .ai{white-space:pre-wrap}.ai i{font-style:normal;opacity:0;animation:show .8s ease forwards}
 .card{display:block;margin-top:12px;padding:16px 20px;border-radius:20px;background:var(--soft);color:inherit;text-decoration:none;opacity:0;animation:up .7s cubic-bezier(.2,.8,.2,1) forwards;transition:scale .3s}
@@ -269,7 +268,7 @@ function el(tag,cls,text,parent){var e=document.createElement(tag);e.className=c
 function reveal(box,text){var chars=Array.from(text),step=Math.min(.035,3/chars.length);chars.forEach(function(c,n){el('i','',c,box).style.animationDelay=n*step+'s'});return chars.length*step}
 function quota(n){if(n===undefined)return;$('left').textContent=T.left.replace('{n}',n);$('send').disabled=!n}
 function api(path,opt){opt=opt||{};opt.headers={'x-device':id,'x-lang':L,'content-type':'application/json'};return fetch(path,opt).then(function(r){return r.json()})}
-api('/api/info').then(function(d){reveal($('hello'),d.welcome);$('hello').className=d.welcome.length>40?'ai long':'ai';quota(d.left)});
+api('/api/info').then(function(d){reveal($('hello'),d.welcome);$('hello').className='ai';quota(d.left)});
 var busy=false,hist=[];
 $('f').onsubmit=function(ev){ev.preventDefault();var q=$('q').value.trim();if(!q||busy||$('send').disabled)return;busy=true;$('q').value='';$('hello').style.display='none';
 el('div','me',q,$('log'));var box=el('div','ai','',$('log'));el('div','wait','',box);box.scrollIntoView({behavior:'smooth',block:'center'});
