@@ -138,7 +138,7 @@ ${news.map((n, i) => i + '. ' + n.title + ' ' + n.summary.slice(0, 60)).join('\n
   const found = keys.length ? await searchNews(cfg, lang, keys) : [];
   const line = (n, len) => '- ' + n.date + ' ' + n.title + '：' + n.summary.slice(0, len);
   const latest = news.filter(n => !found.some(f => f.url === n.url)).slice(0, 20);
-  const system = `你是这个新闻网站的 AI 助手「华洋 AI」。用${LANGS[lang]}回答，简洁清楚，不超过 300 字，用纯文本，不用 Markdown。今天是 ${new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)}（东京时间）。
+  const system = `你是这个新闻网站的 AI 助手「ミレナSI」。用${LANGS[lang]}回答，简洁清楚，不超过 300 字，用纯文本，不用 Markdown。今天是 ${new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)}（东京时间）。
 - 一般知识问题可以用你自己的知识回答；不确定就直说不确定。
 - 问到本站的报道或最近发生的事，只根据下面的 <found> 和 <latest>；里面没有，就说没有找到相关报道，不要编造。你不能上网。
 - 不要替站长或本站表达任何看法；政治争议只讲事实，不评判对错；不给投资建议、不预测价格。
@@ -235,6 +235,7 @@ const page = (title, body) => new Response('<!doctype html><html lang="zh"><head
 const CHAT = String.raw`
 <style>
 h1{font-size:clamp(34px,7vw,52px);line-height:1.18;letter-spacing:-.02em;text-align:center;margin:12vh 0 40px;text-wrap:balance}
+h1.long{font-size:20px;line-height:1.8;letter-spacing:0;text-align:left;margin:6vh 0 24px;text-wrap:wrap}
 .me{width:fit-content;max-width:85%;margin:28px 0 18px auto;padding:10px 18px;border-radius:22px;background:var(--blue);color:#fff;animation:up .5s cubic-bezier(.2,1.3,.4,1)}
 .ai{white-space:pre-wrap}.ai i{font-style:normal;opacity:0;animation:show .8s ease forwards}
 .card{display:block;margin-top:12px;padding:16px 20px;border-radius:20px;background:var(--soft);color:inherit;text-decoration:none;opacity:0;animation:up .7s cubic-bezier(.2,.8,.2,1) forwards;transition:scale .3s}
@@ -247,7 +248,7 @@ form{display:flex;gap:8px;max-width:680px;margin:0 auto 6px}form input{flex:1;mi
 @keyframes spin{50%{scale:.75}to{rotate:360deg}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
-<header><b>華洋 AI</b><span><select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="zh-Hans">简体</option><option value="zh-Hant">繁體</option><option value="en">English</option></select> <a id="back" href="https://huanews.liujinping005.workers.dev/#/" target="_top"></a></span></header>
+<header><b>ミレナSI</b><span><select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="zh-Hans">简体</option><option value="zh-Hant">繁體</option><option value="en">English</option></select> <a id="back" href="https://huanews.liujinping005.workers.dev/#/" target="_top"></a></span></header>
 <main><h1 id="hello"></h1><div id="log" aria-live="polite"></div></main>
 <footer><form id="f"><input id="q" maxlength="300" autocomplete="off"><button id="send"></button></form><span id="left"></span></footer>
 <script>
@@ -268,7 +269,7 @@ function el(tag,cls,text,parent){var e=document.createElement(tag);e.className=c
 function reveal(box,text){var chars=Array.from(text),step=Math.min(.035,3/chars.length);chars.forEach(function(c,n){el('i','',c,box).style.animationDelay=n*step+'s'});return chars.length*step}
 function quota(n){if(n===undefined)return;$('left').textContent=T.left.replace('{n}',n);$('send').disabled=!n}
 function api(path,opt){opt=opt||{};opt.headers={'x-device':id,'x-lang':L,'content-type':'application/json'};return fetch(path,opt).then(function(r){return r.json()})}
-api('/api/info').then(function(d){reveal($('hello'),d.welcome);$('hello').className='ai';quota(d.left)});
+api('/api/info').then(function(d){reveal($('hello'),d.welcome);$('hello').className=d.welcome.length>40?'ai long':'ai';quota(d.left)});
 var busy=false,hist=[];
 $('f').onsubmit=function(ev){ev.preventDefault();var q=$('q').value.trim();if(!q||busy||$('send').disabled)return;busy=true;$('q').value='';$('hello').style.display='none';
 el('div','me',q,$('log'));var box=el('div','ai','',$('log'));el('div','wait','',box);box.scrollIntoView({behavior:'smooth',block:'center'});
@@ -337,7 +338,7 @@ $('test').onclick=function(){$('msg').textContent='读取中…';api('/api/admin
 export default {
   fetch(req, env) {
     const path = new URL(req.url).pathname;
-    if (path === '/') return page('華洋 AI', CHAT);
+    if (path === '/') return page('ミレナSI', CHAT);
     if (path === '/admin') return page('管理后台', ADMIN);
     return env.STORE.get(env.STORE.idFromName('main')).fetch(req);
   }
