@@ -79,6 +79,7 @@ actions 可用：
 {"type":"set_rules","text":"完整的工作指示"}（保留仍然有效的旧指示。访客用的 AI 回答问题时会照着做，也可以把本站的情况写在这里）
 {"type":"set_limit","limit":5,"period":"day 或 all"}
 {"type":"set_welcome","text":{"zh-Hans":""}} 和 {"type":"set_fallback","text":{"zh-Hans":""}}
+站长说“我是谁”之类的自我介绍时，用 set_entry 写进话题“关于站长（你是谁、个人资料）”；说“有人问 X 就回答 Y”时，用 set_entry，q 写 X，a 写 Y；说工作上的要求时用 set_rules。
 规则：资料和立场只记录站长明确说过的话，尽量保留原话，不补充、不推测、不美化。只有站长要求时才翻译。信息不够就提问。改了某种语言而其他语言版本没改时要提醒。修改在站长确认后才生效，不要说已经保存。只是提问时 actions 为空。
 当前设置：${JSON.stringify(cfg)}`;
   const messages = (history || []).slice(-8).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 3000) }));
@@ -241,11 +242,17 @@ api('/api/ask',{method:'POST',body:JSON.stringify({q:q,h:hist})}).then(function(
 </script>`;
 
 const ADMIN = String.raw`
-<style>main{padding-bottom:60px}label{display:block;margin:18px 0 6px;font-size:14px;color:var(--mute)}main input,textarea,select{width:100%}textarea{min-height:90px;resize:vertical}.item{margin-top:16px}.item input{margin-bottom:6px}main button{margin:18px 8px 0 0}pre{white-space:pre-wrap;font-size:13px}</style>
+<style>main{padding-bottom:60px}label{display:block;margin:18px 0 6px;font-size:14px;color:var(--mute)}main input,textarea,select{width:100%}textarea{min-height:90px;resize:vertical}.item{margin-top:16px}.item input{margin-bottom:6px}main button{margin:18px 8px 0 0}pre{white-space:pre-wrap;font-size:13px}.b{white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content;max-width:88%;margin:10px 0;padding:10px 16px;border-radius:18px;background:var(--soft);font-size:15px}.b.my{margin-left:auto;background:var(--blue);color:#fff}#egs button{margin:8px 8px 0 0;padding:6px 14px;font-size:14px;background:var(--soft);color:var(--blue)}#memo{font-size:14px}#memo .b{width:auto;max-width:100%}summary{cursor:pointer;margin-top:28px;color:var(--mute)}.tip{font-size:13px;color:var(--mute);margin-top:6px}</style>
 <header><b>管理后台</b><a href="/">查看用户页面</a></header>
 <main><div id="login"><label for="pw">管理员密码</label><input id="pw" type="password"><button id="in">登录</button></div>
 <div id="panel" hidden>
-<label for="say">和 AI 对话（告诉它你的资料、立场或工作要求）</label><div id="talk" aria-live="polite"></div><textarea id="say" placeholder="例如：记一下，我是这个网站的站长……请同时写日语版"></textarea><button id="tell">发送给 AI</button>
+<div id="talk" aria-live="polite"><div class="b">用平常说话的方式告诉我就行，例如你是谁、遇到某类问题怎么回答、工作上要注意什么。
+我整理好会先给你看，点「确认保存」才生效。</div></div>
+<div id="egs"><button type="button" data-t="我是谁：我叫……，是这个网站的站长。（再介绍几句）">我是谁</button><button type="button" data-t="如果有人问「……」，就回答：「……」">这种问题怎么答</button><button type="button" data-t="工作要求：回答时要……，不要……">工作要求</button></div>
+<label for="say">对 AI 说</label><textarea id="say" placeholder="在这里打字"></textarea><button id="tell">发送给 AI</button>
+<label>AI 现在记住的内容</label><div id="memo"></div>
+<button id="test">测试新闻接口</button>
+<details><summary>手动修改（一般用不到，上面对话就够了）</summary>
 <label for="rules">AI 的工作指示</label><textarea id="rules"></textarea>
 <label>欢迎语（留空用默认）</label><div id="welcome"></div>
 <label>没有对应资料时的回答（留空用默认）</label><div id="fallback"></div>
@@ -253,8 +260,8 @@ const ADMIN = String.raw`
 <label>计算方式</label><select id="period"><option value="day">每天重置</option><option value="all">累计总数</option></select>
 <label>新闻接口地址（留空则用默认接口，仅限本站）</label><input id="newsUrl" placeholder="/api/articles?lang=zh-Hans">
 <label>文章链接格式</label><input id="linkFormat">
-<label>我的资料和立场（左边写话题，下面写你要 AI 原样回复的话）</label><div id="list"></div>
-<button id="add">添加一条</button><button id="save">保存</button><button id="test">测试新闻接口</button></div>
+<label>固定问答</label><p class="tip">每一条：第一格写别人会问的话题，下面写 AI 要一字不差回答的话（按语言分开，只填一种也可以）。</p><div id="list"></div>
+<button id="add">添加一条</button><button id="save">保存</button></details></div>
 <pre id="msg" role="status"></pre></main>
 <script>
 var $=function(i){return document.getElementById(i)},F=['rules','limit','period','newsUrl','linkFormat'];
@@ -264,11 +271,15 @@ var LS=[['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']
 function boxes(parent,v){if(typeof v==='string')v={'zh-Hans':v};LS.forEach(function(x){var t=document.createElement('textarea');t.dataset.l=x[0];t.placeholder=x[1];t.setAttribute('aria-label',x[1]);t.value=(v||{})[x[0]]||'';parent.append(t)})}
 function read(parent){var o={};parent.querySelectorAll('textarea').forEach(function(t){o[t.dataset.l]=t.value.trim()});return o}
 function add(e){var d=document.createElement('div');d.className='item';var q=document.createElement('input'),x=document.createElement('button');q.value=e.q;q.placeholder='话题或问题';d.append(q);boxes(d,e.a);x.textContent='删除';x.onclick=function(){d.remove()};d.append(x);$('list').append(d)}
-function fill(c){F.forEach(function(k){$(k).value=c[k]});['welcome','fallback'].forEach(function(k){$(k).textContent='';boxes($(k),c[k])});$('list').textContent='';c.entries.forEach(add)}
+function fill(c){F.forEach(function(k){$(k).value=c[k]});['welcome','fallback'].forEach(function(k){$(k).textContent='';boxes($(k),c[k])});$('list').textContent='';c.entries.forEach(add);memo(c)}
+function memo(c){var m=$('memo');m.textContent='';var say=function(t){var d=document.createElement('div');d.className='b';d.textContent=t;m.append(d)};
+if(c.rules)say('工作要求\n'+c.rules);var n=0;c.entries.forEach(function(e){var v=obj(e.a),t=v['zh-Hans']||v['zh-Hant']||v.ja||v.en;if(t){n++;say('问到：'+e.q+'\n回答：'+t)}});
+if(!n&&!c.rules)say('还什么都没记。先点上面的「我是谁」试试。')}
 $('in').onclick=function(){api('/api/admin').then(function(c){fill(c);$('login').hidden=true;$('panel').hidden=false;$('msg').textContent=''}).catch(fail)};
 var hist=[];
 function obj(v){return typeof v==='string'?{'zh-Hans':v}:Object.assign({},v)}
-function show(text){var p=document.createElement('pre');p.textContent=text;$('talk').append(p);return p}
+function show(text,cls){var p=document.createElement('div');p.className='b'+(cls?' '+cls:'');p.textContent=text;$('talk').append(p);p.scrollIntoView({block:'nearest'});return p}
+document.querySelectorAll('#egs button').forEach(function(b){b.onclick=function(){$('say').value=b.dataset.t;$('say').focus()}});
 function words(v){v=obj(v);return Object.keys(v).map(function(l){return '['+l+'] '+v[l]}).join('\n')}
 function describe(a){var n={set_entry:'写入资料',delete_entry:'删除资料',set_rules:'更新工作指示',set_limit:'修改提问次数',set_welcome:'修改欢迎语',set_fallback:'修改固定回复'}[a.type];if(!n)return '';
 var body=a.type==='set_limit'?[a.limit,a.period].join(' '):a.type==='set_rules'?a.text:a.type==='set_entry'?words(a.a):a.text?words(a.text):'';return '【'+n+'】'+(a.q||'')+'\n'+body}
@@ -278,10 +289,10 @@ if(a.type==='delete_entry')c.entries=c.entries.filter(function(x){return x.q!==a
 if(a.type==='set_rules')c.rules=String(a.text||'');
 if(a.type==='set_limit'){if(a.limit!=null)c.limit=a.limit;if(a.period==='day'||a.period==='all')c.period=a.period}
 if(a.type==='set_welcome'||a.type==='set_fallback'){var k=a.type.slice(4);c[k]=Object.assign(obj(c[k]),obj(a.text))}}
-$('tell').onclick=function(){var t=$('say').value.trim();if(!t)return;$('say').value='';$('tell').disabled=true;show('我：'+t);hist.push({role:'user',content:t});
+$('tell').onclick=function(){var t=$('say').value.trim();if(!t)return;$('say').value='';$('tell').disabled=true;show(t,'my');$('msg').textContent='';hist.push({role:'user',content:t});
 api('/api/admin/chat',{messages:hist.slice(-8)}).then(function(d){var o=d.out,acts=(o.actions||[]).filter(describe);hist.push({role:'assistant',content:JSON.stringify(o)});
-show('AI（'+d.model.split('/').pop()+'）：'+(o.reply||''));if(!acts.length)return;var box=show(acts.map(describe).join('\n\n')),b=document.createElement('button');b.textContent='确认保存';box.after(b);
-b.onclick=function(){b.disabled=true;api('/api/admin').then(function(c){acts.forEach(function(a){merge(c,a)});return api('/api/admin',c)}).then(function(c){fill(c);b.textContent='已保存'}).catch(function(e){b.disabled=false;fail(e)})}}).catch(fail).finally(function(){$('tell').disabled=false})};
+show(o.reply||'好的。');if(!acts.length)return;var box=show(acts.map(describe).join('\n\n')),b=document.createElement('button');b.textContent='确认保存';box.after(b);
+b.onclick=function(){b.disabled=true;api('/api/admin').then(function(c){acts.forEach(function(a){merge(c,a)});return api('/api/admin',c)}).then(function(c){fill(c);b.textContent='已保存';show('已保存，访客现在问就会照这个回答。')}).catch(function(e){b.disabled=false;fail(e)})}}).catch(fail).finally(function(){$('tell').disabled=false})};
 $('add').onclick=function(){add({q:'',a:''})};
 $('save').onclick=function(){var b={};F.forEach(function(k){b[k]=$(k).value});b.welcome=read($('welcome'));b.fallback=read($('fallback'));b.entries=Array.from(document.querySelectorAll('.item')).map(function(d){return{q:d.querySelector('input').value.trim(),a:read(d)}});api('/api/admin',b).then(function(){$('msg').textContent='已保存'}).catch(fail)};
 $('test').onclick=function(){$('msg').textContent='读取中…';api('/api/admin/test').then(function(d){$('msg').textContent=d.count?'读到 '+d.count+' 条。第一条：'+d.first.title+' '+d.first.url:'没有读到新闻，请检查接口地址（先保存再测试）。'}).catch(fail)};
