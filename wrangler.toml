@@ -1,0 +1,16 @@
+name = "huanews-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# 允许读取同一账号下的新闻 Worker
+compatibility_flags = ["global_fetch_strictly_public"]
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
